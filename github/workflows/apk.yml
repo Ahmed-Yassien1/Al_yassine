@@ -1,1 +1,22 @@
-
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          mkdir /tmp/app && cd /tmp/app
+          mkdir www && cp -r $GITHUB_WORKSPACE/{index.html,manifest.webmanifest,sw.js,css,js,modules,icons,data} www/
+          npm init -y
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+          npx cap init "الياسين" com.alyaseen.app --web-dir=www
+          npx cap add android
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
+          cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: alyaseen-apk, path: /tmp/app/android/app/build/outputs/apk/debug/app-debug.apk }
